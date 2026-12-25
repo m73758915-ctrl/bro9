@@ -1,0 +1,14 @@
+== bro9 start 2026-12-25T19:56:24Z ==
+Python 3.14.10
+v22.24.0
+free-claude-code 6.20.1
+-- server log --
+[32m2026-12-25 19:56:24.924 +00:00[0m | [1mINFO    [0m | [36mfree_claude_code.config.env_migrations[0m:[36m_log_model_repairs[0m:[36m317[0m - [1mRepaired retired model selections in managed config: GROQ_API_KEY, OPENROUTER_API_KEY[0m
+INFO:     Started server process [2475]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Admin UI: http://127.0.0.1:8082/admin (local-only)
+INFO:     127.0.0.1:43084 - "GET /v1/models HTTP/1.1" 200 OK
+== task: Smoke test: print the repo files and the python3 and node versions, then create SMOKE.md with one line: bro9 smoke test OK (from_queue=1) ==
+There's an issue with the selected model (claude-opus-5). It may not exist or you may not have access to it. Run --model to pick a different model.
+== agent exit: 1 ==
