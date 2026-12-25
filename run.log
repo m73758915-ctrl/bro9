@@ -204,3 +204,75 @@ queue is empty, nothing to do
  1 file changed, 24 insertions(+)
 To https://github.com/m73758915-ctrl/bro9
    ab868a5..d802e7e  main -> main
+== bro9 start 2026-12-25T21:31:02Z ==
+Python 3.14.10
+v22.24.0
+free-claude-code 6.20.1
+== keys check ==
+openrouter: HTTP 200
+{"data":{"label":"sk-or-v1-ed0...a10","is_management_key":false,"is_provisioning_key":false,"limit":null,"limit_reset":n
+groq: HTTP 200
+{"object":"list","data":[{"id":"qwen/qwen3.8-27b","object":"model","created":1786984846,"owned_by":"Alibaba Cloud","acti
+gemini: HTTP 200
+{
+  "models": [
+    {
+      "name": "models/gemini-2.5-flash-preview-tts",
+      "version": "gemini-2.5-flash-exp-tts-20
+-- server log --
+[32m2026-12-25 21:31:03.860 +00:00[0m | [1mINFO    [0m | [36mfree_claude_code.config.env_migrations[0m:[36m_log_model_repairs[0m:[36m317[0m - [1mRepaired retired model selections in managed config: GROQ_API_KEY, OPENROUTER_API_KEY[0m
+INFO:     Started server process [2606]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Admin UI: http://127.0.0.1:8082/admin (local-only)
+INFO:     127.0.0.1:38460 - "GET /v1/models HTTP/1.1" 200 OK
+== task: Smoke test: create SMOKE.md with exactly one line: bro9 smoke test OK (from_queue=1) ==
+== probe FCC routing ==
+{"type":"error","error":{"type":"api_error","message":"Upstream provider GROQ returned HTTP 404.\nCategory: upstream\nMapped message: Provider API request failed.\n\nUpstream error:\n{\"message\":\"The model `llama-3.3-70b-versatile` does not exist or you do not have access to it.\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}\n\nRequest ID: req_8520538f481447e2ba08b2fcc1589bb0
+== agent (aider via FCC) ==
+ + watchfiles==1.1.1
+ + wcwidth==0.6.0
+ + yarl==1.22.0
+ + zipp==3.23.0
+Installed 1 executable: aider
+groq model picked: openai/gpt-oss-20b
+Warning: Input is not a terminal (fd=0).
+────────────────────────────────────────────────────────────────────────────────
+Update git name with: git config user.name "Your Name"
+Update git email with: git config user.email "you@example.com"
+Aider v0.86.2
+Model: openai/groq/openai/gpt-oss-20b with whole edit format
+Git repo: .git with 8 files
+Repo-map: using 1024 tokens, auto refresh
+
+
+https://aider.chat/HISTORY.html#release-notes
+
+SMOKE.md                                                                        
+
+                                                                                
+bro9 smoke test OK                                                              
+                                                                                
+
+Tokens: 808 sent, 15 received.
+
+SMOKE.md
+Applied edit to SMOKE.md
+== files after agent ==
+total 72
+drwxr-xr-x 6 runner runner  4096 Dec 25 21:31 .
+drwxr-xr-x 3 runner runner  4096 Dec 25 21:30 ..
+-rw-r--r-- 1 runner runner   926 Dec 25 21:31 .aider.chat.history.md
+-rw-r--r-- 1 runner runner   202 Dec 25 21:31 .aider.input.history
+drwxr-xr-x 2 runner runner  4096 Dec 25 21:31 .aider.tags.cache.v4
+drwxr-xr-x 7 runner runner  4096 Dec 25 21:31 .git
+drwxr-xr-x 3 runner runner  4096 Dec 25 21:30 .github
+-rw-r--r-- 1 runner runner     8 Dec 25 21:30 .gitignore
+-rw-r--r-- 1 runner runner    19 Dec 25 21:31 SMOKE.md
+-rw-r--r-- 1 runner runner   195 Dec 25 21:30 TASK.md
+-rw-r--r-- 1 runner runner  4241 Dec 25 21:30 bro9.sh
+-rw-r--r-- 1 runner runner    90 Dec 25 21:30 queue.md
+-rw-r--r-- 1 runner runner 13091 Dec 25 21:31 run.log
+drwxr-xr-x 2 runner runner  4096 Dec 25 21:30 tasks
+SMOKE_OK: bro9 smoke test OK
+== agent exit: 0 ==
