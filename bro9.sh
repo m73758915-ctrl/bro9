@@ -14,6 +14,10 @@ cat > "$HOME/.fcc/.env" <<ENV
 OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
 GROQ_API_KEY=${GROQ_API_KEY:-}
 MODEL=${BRO9_MODEL:-groq/llama-3.3-70b-versatile}
+MODEL_OPUS=${BRO9_MODEL:-groq/llama-3.3-70b-versatile}
+MODEL_SONNET=${BRO9_MODEL:-groq/llama-3.3-70b-versatile}
+MODEL_HAIKU=${BRO9_MODEL:-groq/llama-3.3-70b-versatile}
+MODEL_FABLE=${BRO9_MODEL:-groq/llama-3.3-70b-versatile}
 HOST=127.0.0.1
 PORT=8082
 ENV
@@ -46,7 +50,7 @@ if [ -z "$TASK" ]; then
   exit 0
 fi
 
-fcc-claude -p "$TASK" --dangerously-skip-permissions --output-format text
+fcc-claude --model "${BRO9_CLAUDE_MODEL:-claude-sonnet-5-6}" -p "$TASK" --dangerously-skip-permissions --output-format text
 status=$?
 echo "== agent exit: $status =="
 
