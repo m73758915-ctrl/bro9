@@ -176,3 +176,27 @@ queue is empty, nothing to do
  1 file changed, 24 insertions(+)
 To https://github.com/m73758915-ctrl/bro9
    aebe7ee..17369ee  main -> main
+== bro9 start 2026-12-25T21:28:47Z ==
+Python 3.14.10
+v22.24.0
+free-claude-code 6.20.1
+== keys check ==
+openrouter: HTTP 200
+{"data":{"label":"sk-or-v1-ed0...a10","is_management_key":false,"is_provisioning_key":false,"limit":null,"limit_reset":n
+groq: HTTP 200
+{"object":"list","data":[{"id":"canopylabs/orpheus-arabic-saudi","object":"model","created":1765926439,"owned_by":"Canop
+gemini: HTTP 200
+{
+  "models": [
+    {
+      "name": "models/gemini-2.5-flash-preview-tts",
+      "version": "gemini-2.5-flash-exp-tts-20
+-- server log --
+[32m2026-12-25 21:28:48.472 +00:00[0m | [1mINFO    [0m | [36mfree_claude_code.config.env_migrations[0m:[36m_log_model_repairs[0m:[36m317[0m - [1mRepaired retired model selections in managed config: GROQ_API_KEY, OPENROUTER_API_KEY[0m
+INFO:     Started server process [2485]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Admin UI: http://127.0.0.1:8082/admin (local-only)
+INFO:     127.0.0.1:49994 - "GET /v1/models HTTP/1.1" 200 OK
+== task: <none> (from_queue=0) ==
+queue is empty, nothing to do
