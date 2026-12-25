@@ -22,6 +22,14 @@ HOST=127.0.0.1
 PORT=8082
 ENV
 
+echo "== keys check =="
+kc() { echo "$1: HTTP $(curl -s -o /tmp/kc.json -w '%{http_code}' -m 30 "$2" -H "Authorization: Bearer $3")"; head -c 120 /tmp/kc.json; echo; }
+[ -n "${OPENROUTER_API_KEY:-}" ] && kc openrouter https://openrouter.ai/api/v1/key "$OPENROUTER_API_KEY"
+[ -n "${GROQ_API_KEY:-}" ] && kc groq https://api.groq.com/openai/v1/models "$GROQ_API_KEY"
+if [ -n "${GEMINI_API_KEY:-}" ]; then
+  echo "gemini: HTTP $(curl -s -o /tmp/kg.json -w '%{http_code}' -m 30 "https://generativelanguage.googleapis.com/v1beta/models?key=${GEMINI_API_KEY}")"; head -c 120 /tmp/kg.json; echo
+fi
+
 nohup fcc-server > /tmp/fcc-server.log 2>&1 &
 for i in $(seq 1 60); do
   curl -sf http://127.0.0.1:8082/v1/models >/dev/null && break
