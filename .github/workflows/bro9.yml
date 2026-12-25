@@ -1,5 +1,10 @@
 name: bro9
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - run.log
+      - tasks/**
   workflow_dispatch:
     inputs:
       task:
@@ -39,7 +44,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
-          NVIDIA_NIM_API_KEY: ${{ secrets.NVIDIA_NIM_API_KEY }}
+          NVIDIA_NIM_API_KEY: ${{ secrets.NIM_API_KEY || secrets.NVIDIA_NIM_API_KEY }}
           BRO9_MODEL: ${{ vars.BRO9_MODEL }}
           BRO9_TASK: ${{ inputs.task }}
         run: bash bro9.sh
