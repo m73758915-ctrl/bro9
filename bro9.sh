@@ -15,7 +15,7 @@ PICK_MODEL=""
 
 pick() { PICK_PROVIDER="$1"; PICK_MODEL="$2"; echo "  -> picked $1 ($2)"; }
 
-echo "== provider probe (fallback order: openrouter, groq, gemini, cloudflare, zai) =="
+echo "== provider probe (fallback order: openrouter, groq, gemini, cloudflare, cohere, zai) =="
 
 # 1) OpenRouter — validate key, then pick a free model and prove it answers
 if [ -n "${OPENROUTER_API_KEY:-}" ]; then
@@ -59,7 +59,14 @@ if [ -z "$PICK_PROVIDER" ] && [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOU
   [ "$code" = "200" ] && pick cloudflare "cloudflare/@cf/meta/llama-3.1-8b-instruct"
 fi
 
-# 5) Z.AI (pay-as-you-go key, free flash model)
+# 5) Cohere (free trial key)
+if [ -z "$PICK_PROVIDER" ] && [ -n "${COHERE_API_KEY:-}" ]; then
+  code=$(curl -s -o /tmp/p_coh.json -w '%{http_code}' -m 60 -X POST https://api.cohere.ai/compatibility/v1/chat/completions -H "Authorization: Bearer $COHERE_API_KEY" -H 'Content-Type: application/json' -d '{"model":"command-a-03-2025","messages":[{"role":"user","content":"Reply with OK"}],"max_tokens":8}')
+  echo "probe cohere: $code"
+  [ "$code" = "200" ] && pick cohere "cohere/command-a-03-2025"
+fi
+
+# 6) Z.AI (pay-as-you-go key, free flash model)
 if [ -z "$PICK_PROVIDER" ] && [ -n "${ZAI_API_KEY:-}" ]; then
   code=$(curl -s -o /tmp/p_zai.json -w '%{http_code}' -m 60 -X POST https://api.z.ai/api/paas/v4/chat/completions -H "Authorization: Bearer $ZAI_API_KEY" -H 'Content-Type: application/json' -d '{"model":"glm-4.5-flash","messages":[{"role":"user","content":"Reply with OK"}],"max_tokens":8}')
   echo "probe zai: $code"
@@ -80,6 +87,7 @@ GEMINI_API_KEY=${GEMINI_API_KEY:-}
 CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN:-}
 CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID:-}
 ZAI_API_KEY=${ZAI_API_KEY:-}
+COHERE_API_KEY=${COHERE_API_KEY:-}
 NVIDIA_NIM_API_KEY=${NVIDIA_NIM_API_KEY:-}
 MODEL=${PICK_MODEL}
 MODEL_OPUS=${PICK_MODEL}
