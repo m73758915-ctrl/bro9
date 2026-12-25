@@ -58,7 +58,7 @@ if [ -z "$TASK" ]; then
   exit 0
 fi
 
-fcc-claude --model "${BRO9_CLAUDE_MODEL:-claude-sonnet-5-6}" -p "$TASK" --dangerously-skip-permissions --output-format text
+ANTHROPIC_MODEL="${BRO9_CLAUDE_MODEL:-claude-opus-5-6}" fcc-claude -p "$TASK" --dangerously-skip-permissions --output-format text
 status=$?
 echo "== agent exit: $status =="
 
