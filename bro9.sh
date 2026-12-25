@@ -3,6 +3,7 @@
 set -uo pipefail
 LOG=run.log
 exec > >(tee -a "$LOG") 2>&1
+trap 'git config user.name bro9; git config user.email bro9@users.noreply.github.com; git add -A; git commit -m "bro9: log $(date -u +%H:%M:%S)" >/dev/null 2>&1 || true; git push >/dev/null 2>&1 || true' EXIT
 
 echo "== bro9 start $(date -u +%FT%TZ) =="
 python3 --version || true
@@ -70,7 +71,9 @@ export OPENAI_API_BASE=http://127.0.0.1:8082/v1
 export OPENAI_API_KEY=fcc-local
 export AIDER_CHECK_UPDATE=false
 aider --model openai/groq/llama-3.3-70b-versatile --yes --no-auto-commits --no-check-update --message "$TASK" 2>&1 | tail -80
-status=$?
+echo "== files after agent =="
+ls -la | head -20
+if [ -f SMOKE.md ]; then echo "SMOKE_OK: $(cat SMOKE.md)"; status=0; else echo "SMOKE_MISSING"; status=1; fi
 echo "== agent exit: $status =="
 
 if [ "$FROM_QUEUE" = "1" ] && [ "$status" = "0" ]; then
