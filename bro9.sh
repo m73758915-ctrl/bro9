@@ -70,7 +70,9 @@ export PATH="$HOME/.local/bin:$PATH"
 export OPENAI_API_BASE=http://127.0.0.1:8082/v1
 export OPENAI_API_KEY=fcc-local
 export AIDER_CHECK_UPDATE=false
-aider --model openai/groq/llama-3.3-70b-versatile --yes --no-auto-commits --no-check-update --message "$TASK" 2>&1 | tail -80
+GMODEL=$(curl -s -m 30 https://api.groq.com/openai/v1/models -H "Authorization: Bearer ${GROQ_API_KEY}" | python3 -c "import json,sys;ids=[m['id'] for m in json.load(sys.stdin).get('data',[])];print(next((i for i in ids if 'gpt-oss' in i and 'safeguard' not in i), ids[0] if ids else ''))" 2>/dev/null)
+echo "groq model picked: ${GMODEL:-NONE}"
+aider --model "openai/groq/${GMODEL}" --yes --no-auto-commits --no-check-update --no-gitignore --no-show-model-warnings --message "$TASK" 2>&1 | tail -60
 echo "== files after agent =="
 ls -la | head -20
 if [ -f SMOKE.md ]; then echo "SMOKE_OK: $(cat SMOKE.md)"; status=0; else echo "SMOKE_MISSING"; status=1; fi
