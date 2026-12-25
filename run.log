@@ -276,3 +276,8 @@ drwxr-xr-x 3 runner runner  4096 Dec 25 21:30 .github
 drwxr-xr-x 2 runner runner  4096 Dec 25 21:30 tasks
 SMOKE_OK: bro9 smoke test OK
 == agent exit: 0 ==
+[main 7ccf2b0] bro9: Smoke test: create SMOKE.md with exactly one line: bro9 smok
+ 3 files changed, 74 insertions(+), 1 deletion(-)
+ create mode 100644 SMOKE.md
+To https://github.com/m73758915-ctrl/bro9
+   cd1a47b..7ccf2b0  main -> main
