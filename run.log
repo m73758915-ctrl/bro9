@@ -84,3 +84,67 @@ claude-3-freecc-no-thinking/groq/llama-3.3-70b-versatile
 picked claude model: claude-fable-5-2
 There's an issue with the selected model (claude-fable-5-2). It may not exist or you may not have access to it. Run --model to pick a different model.
 == agent exit: 1 ==
+== bro9 start 2026-12-25T21:23:30Z ==
+Python 3.14.10
+v22.24.0
+free-claude-code 6.20.1
+== keys check ==
+openrouter: HTTP 200
+{"data":{"label":"sk-or-v1-ed0...a10","is_management_key":false,"is_provisioning_key":false,"limit":null,"limit_reset":n
+groq: HTTP 200
+{"object":"list","data":[{"id":"meta-llama/llama-prompt-guard-2-22m","object":"model","created":1748632101,"owned_by":"M
+gemini: HTTP 200
+{
+  "models": [
+    {
+      "name": "models/gemini-2.5-flash-preview-tts",
+      "version": "gemini-2.5-flash-exp-tts-20
+-- server log --
+[32m2026-12-25 21:23:31.009 +00:00[0m | [1mINFO    [0m | [36mfree_claude_code.config.env_migrations[0m:[36m_log_model_repairs[0m:[36m317[0m - [1mRepaired retired model selections in managed config: GROQ_API_KEY, OPENROUTER_API_KEY[0m
+INFO:     Started server process [2314]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Admin UI: http://127.0.0.1:8082/admin (local-only)
+INFO:     127.0.0.1:42476 - "GET /v1/models HTTP/1.1" 200 OK
+== task: Smoke test: print the repo files and the python3 and node versions, then create SMOKE.md with one line: bro9 smoke test OK (from_queue=1) ==
+== probe FCC routing ==
+{"type":"error","error":{"type":"api_error","message":"Upstream provider GROQ returned HTTP 404.\nCategory: upstream\nMapped message: Provider API request failed.\n\nUpstream error:\n{\"message\":\"The model `llama-3.3-70b-versatile` does not exist or you do not have access to it.\",\"type\":\"invalid_request_error\",\"code\":\"model_not_found\"}\n\nRequest ID: req_d44df62e60114f38be7a1482713e30ee
+== agent (aider via FCC) ==
+ + watchfiles==1.1.1
+ + wcwidth==0.6.0
+ + yarl==1.22.0
+ + zipp==3.23.0
+Installed 1 executable: aider
+Warning: Input is not a terminal (fd=0).
+────────────────────────────────────────────────────────────────────────────────
+Update git name with: git config user.name "Your Name"
+Update git email with: git config user.email "you@example.com"
+You can skip this check with --no-gitignore
+Added .aider* to .gitignore
+Warning for openai/groq/llama-3.3-70b-versatile: Unknown context window size and
+costs, using sane defaults.
+You can skip this check with --no-show-model-warnings
+
+https://aider.chat/docs/llms/warnings.html
+
+Aider v0.86.2
+Model: openai/groq/llama-3.3-70b-versatile with diff edit format
+Git repo: .git with 6 files
+Repo-map: using 1024 tokens, auto refresh
+
+
+https://aider.chat/HISTORY.html#release-notes
+
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+litellm.NotFoundError: OpenAIException - Upstream provider GROQ returned HTTP 
+404.
+Category: upstream
+Mapped message: Provider API request failed.
+
+Upstream error:
+{"message":"The model `llama-3.3-70b-versatile` does not exist or you do not 
+have access to it.","type":"invalid_request_error","code":"model_not_found"}
+
+Request ID: req_a808cfb886194625a07039f0aa6f10b7
+
+== agent exit: 0 ==
