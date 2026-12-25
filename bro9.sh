@@ -23,12 +23,14 @@ if [ -n "${OPENROUTER_API_KEY:-}" ]; then
   echo "probe openrouter key: $code"
   if [ "$code" = "200" ]; then
     curl -s -m 30 https://openrouter.ai/api/v1/models > /tmp/p_or_models.json || true
-    OMODEL=$(python3 -c "import json,re;d=json.load(open('/tmp/p_or_models.json'));ids=[m.get('id','') for m in d.get('data',[]) if m.get('id','').endswith(':free')];pref=re.compile(r'qwen3?-coder|qwen.*coder|deepseek|kimi|glm|gpt-oss|llama-4|codestral');print(next((i for i in ids if pref.search(i)), ids[0] if ids else ''))" 2>/dev/null)
-    if [ -n "$OMODEL" ]; then
+    python3 -c "import json,re;d=json.load(open('/tmp/p_or_models.json'));ids=[m.get('id','') for m in d.get('data',[]) if m.get('id','').endswith(':free')];pref=re.compile(r'qwen3?-coder|qwen.*coder|deepseek|kimi|gpt-oss|llama-4|codestral|glm');pref_ids=[i for i in ids if pref.search(i)];rest=[i for i in ids if i not in pref_ids];print(chr(10).join((pref_ids+rest)[:4]))" > /tmp/p_or_cands.txt 2>/dev/null || true
+    while read -r OMODEL; do
+      [ -z "$OMODEL" ] && continue
+      [ -n "$PICK_PROVIDER" ] && break
       code=$(curl -s -o /tmp/p_or_chat.json -w '%{http_code}' -m 60 -X POST https://openrouter.ai/api/v1/chat/completions -H "Authorization: Bearer $OPENROUTER_API_KEY" -H 'Content-Type: application/json' -d "{\"model\":\"$OMODEL\",\"messages\":[{\"role\":\"user\",\"content\":\"Reply with OK\"}],\"max_tokens\":8}")
       echo "probe openrouter chat ($OMODEL): $code"
       [ "$code" = "200" ] && pick openrouter "open_router/$OMODEL"
-    fi
+    done < /tmp/p_or_cands.txt
   fi
 fi
 
