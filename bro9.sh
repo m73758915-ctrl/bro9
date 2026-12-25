@@ -58,7 +58,11 @@ if [ -z "$TASK" ]; then
   exit 0
 fi
 
-ANTHROPIC_MODEL="${BRO9_CLAUDE_MODEL:-claude-opus-5-6}" fcc-claude -p "$TASK" --dangerously-skip-permissions --output-format text
+echo "== model ids =="
+curl -s http://127.0.0.1:8082/v1/models | python3 -c "import json,sys;d=json.load(sys.stdin);print('\n'.join(m['id'] for m in d['data']))" | tee /tmp/ids.txt
+CLAUDE_MODEL=$(grep '^claude-' /tmp/ids.txt | head -1)
+echo "picked claude model: ${CLAUDE_MODEL:-NONE}"
+fcc-claude ${CLAUDE_MODEL:+--model "$CLAUDE_MODEL"} -p "$TASK" --dangerously-skip-permissions --output-format text
 status=$?
 echo "== agent exit: $status =="
 
