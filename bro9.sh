@@ -58,11 +58,18 @@ if [ -z "$TASK" ]; then
   exit 0
 fi
 
-echo "== model ids =="
-curl -s http://127.0.0.1:8082/v1/models | python3 -c "import json,sys;d=json.load(sys.stdin);print('\n'.join(m['id'] for m in d['data']))" | tee /tmp/ids.txt
-CLAUDE_MODEL=$(grep '^claude-' /tmp/ids.txt | head -1)
-echo "picked claude model: ${CLAUDE_MODEL:-NONE}"
-fcc-claude ${CLAUDE_MODEL:+--model "$CLAUDE_MODEL"} -p "$TASK" --dangerously-skip-permissions --output-format text
+echo "== probe FCC routing =="
+PROBE=$(curl -s -m 60 http://127.0.0.1:8082/v1/messages -H 'content-type: application/json' -H 'anthropic-version: 2023-06-01' -d '{"model":"anthropic/groq/llama-3.3-70b-versatile","max_tokens":32,"messages":[{"role":"user","content":"Reply with exactly: FCC-OK"}]}')
+echo "$PROBE" | head -c 400; echo
+
+echo "== agent (aider via FCC) =="
+python3 -m pip install --quiet uv 2>&1 | tail -2
+uv tool install --python 3.12 aider-chat 2>&1 | tail -5
+export PATH="$HOME/.local/bin:$PATH"
+export OPENAI_API_BASE=http://127.0.0.1:8082/v1
+export OPENAI_API_KEY=fcc-local
+export AIDER_CHECK_UPDATE=false
+aider --model openai/groq/llama-3.3-70b-versatile --yes --no-auto-commits --no-check-update --message "$TASK" 2>&1 | tail -80
 status=$?
 echo "== agent exit: $status =="
 
