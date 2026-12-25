@@ -109,6 +109,12 @@ echo "== task: ${TASK:-<none>} (from_queue=$FROM_QUEUE) =="
 
 if [ -z "$TASK" ]; then
   echo "queue is empty, nothing to do"
+  sleep 2
+  git config user.name bro9
+  git config user.email bro9@users.noreply.github.com
+  git add -A || true
+  git commit -m "bro9: run log (queue empty)" || echo "nothing to commit"
+  git push || echo "push failed"
   exit 0
 fi
 
