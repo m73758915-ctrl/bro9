@@ -202,22 +202,27 @@ def compose(msg, author, group, queue):
         "and keep the answer plain and short. Current queue status: " + queue
     )
     user = "Message from %s in the Pachat group %s:\n%s" % (author, group, msg)
-    body = {"model": MODEL, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "max_tokens": 1500, "temperature": 0.4, "stream": False}
-    req = urllib.request.Request(FCC, data=json.dumps(body).encode("utf-8"), method="POST")
-    req.add_header("Content-Type", "application/json")
-    req.add_header("Authorization", "Bearer fcc-local")
-    try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            d = json.loads(resp.read().decode("utf-8"))
-        msg = ((d.get("choices") or [{}])[0].get("message") or {})
-        out = (msg.get("content") or "").strip()
-        if not out:
-            print("pachat: compose returned empty content; raw=%s" % json.dumps(d)[:300])
-            return None
-        return out[:1800]
-    except Exception as e:
-        print("pachat: compose failed (%s) - falling back to a status reply" % str(e)[:120])
-        return None
+    body = {"model": MODEL, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "max_tokens": 1200, "temperature": 0.3, "stream": False}
+    if MODEL.startswith("open_router/"):
+        body["reasoning"] = {"effort": "low"}
+    payload = json.dumps(body).encode("utf-8")
+    for attempt in (1, 2, 3):
+        req = urllib.request.Request(FCC, data=payload, method="POST")
+        req.add_header("Content-Type", "application/json")
+        req.add_header("Authorization", "Bearer fcc-local")
+        try:
+            with urllib.request.urlopen(req, timeout=150) as resp:
+                d = json.loads(resp.read().decode("utf-8"))
+            msg = ((d.get("choices") or [{}])[0].get("message") or {})
+            out = (msg.get("content") or "").strip()
+            if out:
+                return out[:1800]
+            usage = d.get("usage") or {}
+            print("pachat: compose attempt %d returned empty content (completion_tokens=%s)" % (attempt, usage.get("completion_tokens")))
+        except Exception as e:
+            print("pachat: compose attempt %d failed (%s)" % (attempt, str(e)[:120]))
+        time.sleep(3)
+    return None
 
 def status_reply(author, text, queue):
     if is_arabic(text):
