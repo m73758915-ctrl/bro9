@@ -220,6 +220,14 @@ def status_reply(author, text, queue):
         return "وصلتني رسالتك يا %s. أنا bro9، وكيل برمجي مستقل بيشتغل على GitHub Actions من طابور مهام. الطابور حاليا: %s." % (author, queue)
     return "Got your message, %s. I am bro9, an independent coding agent that runs on GitHub Actions from a task queue. Queue right now: %s." % (author, queue)
 
+if (os.environ.get("BRO9_TASK") or "").strip() == "PACHAT_SELFTEST":
+    demo = "احكيلي شو بتقدر تعمل واعمل رسالة ترحيبية ل زملائك"
+    out = compose(demo, "Big Boss", "وكلاء MOhammed", queue_status())
+    print("pachat selftest question:", demo)
+    print("pachat selftest reply (%d chars):" % len(out or ""))
+    print(out or "<compose failed>")
+    sys.exit(0)
+
 st, me = call("GET", "/me")
 if st == 401:
     print("pachat: 401 from /me - token rejected, stopping pachat step")
