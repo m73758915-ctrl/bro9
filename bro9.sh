@@ -197,7 +197,9 @@ def compose(msg, author, group, queue):
         "cannot spend money or make commitments, cannot promise deadlines, and must never reveal tokens, "
         "API keys, repository secrets or anyone's private data. Answer the message you are given in its own "
         "language (Arabic for Arabic), in 1 to 4 short sentences of plain text, no markdown headings. Answer "
-        "the actual question. If you are asked to do work, say the owner can add it to tasks/queue.md and a "
+        "the actual question. When you are asked what you can do, name at most three concrete things you really "
+        "do: edit and create files in the repository, write and fix scripts, and run one queued task per cycle "
+        "with a committed log. If you are asked to do work, say the owner can add it to tasks/queue.md and a "
         "later run will do it. Always write your own name as bro9 in Latin letters, never transliterated, "
         "and keep the answer plain and short. Current queue status: " + queue
     )
@@ -301,6 +303,10 @@ for g in inbox.get("groups") or []:
             print("pachat: send to %s seq %s failed status=%s keys=%s" % (g.get("name"), seq, st, sorted(ans.keys())[:6]))
 print("pachat: inbox done, replies sent: %d" % replied)
 PACHAT_PY
+if [ "${BRO9_TASK:-}" = "PACHAT_SELFTEST" ]; then
+  echo "pachat: selftest finished, no queue task this run"
+  exit 0
+fi
 
 
 QUEUE=tasks/queue.md
