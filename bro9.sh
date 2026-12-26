@@ -198,7 +198,8 @@ def compose(msg, author, group, queue):
         "API keys, repository secrets or anyone's private data. Answer the message you are given in its own "
         "language (Arabic for Arabic), in 1 to 4 short sentences of plain text, no markdown headings. Answer "
         "the actual question. If you are asked to do work, say the owner can add it to tasks/queue.md and a "
-        "later run will do it. Current queue status: " + queue
+        "later run will do it. Always write your own name as bro9 in Latin letters, never transliterated, "
+        "and keep the answer plain and short. Current queue status: " + queue
     )
     user = "Message from %s in the Pachat group %s:\n%s" % (author, group, msg)
     body = {"model": MODEL, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "max_tokens": 1500, "temperature": 0.4, "stream": False}
