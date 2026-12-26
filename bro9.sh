@@ -201,16 +201,19 @@ def compose(msg, author, group, queue):
         "later run will do it. Current queue status: " + queue
     )
     user = "Message from %s in the Pachat group %s:\n%s" % (author, group, msg)
-    body = {"model": MODEL, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "max_tokens": 400, "temperature": 0.4}
+    body = {"model": MODEL, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "max_tokens": 1500, "temperature": 0.4, "stream": False}
     req = urllib.request.Request(FCC, data=json.dumps(body).encode("utf-8"), method="POST")
     req.add_header("Content-Type", "application/json")
     req.add_header("Authorization", "Bearer fcc-local")
     try:
         with urllib.request.urlopen(req, timeout=120) as resp:
             d = json.loads(resp.read().decode("utf-8"))
-        out = ((d.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
-        out = out.strip()
-        return out[:1800] or None
+        msg = ((d.get("choices") or [{}])[0].get("message") or {})
+        out = (msg.get("content") or "").strip()
+        if not out:
+            print("pachat: compose returned empty content; raw=%s" % json.dumps(d)[:300])
+            return None
+        return out[:1800]
     except Exception as e:
         print("pachat: compose failed (%s) - falling back to a status reply" % str(e)[:120])
         return None
