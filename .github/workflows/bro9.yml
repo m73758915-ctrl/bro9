@@ -46,6 +46,7 @@ jobs:
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
           COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
           VAAYA_API_KEY: ${{ secrets.VAAYA_API_KEY }}
+          OPPER_API_KEY: ${{ secrets.OPPER_API_KEY }}
           NVIDIA_NIM_API_KEY: ${{ secrets.NIM_API_KEY || secrets.NVIDIA_NIM_API_KEY }}
           BRO9_MODEL: ${{ vars.BRO9_MODEL }}
           BRO9_TASK: ${{ inputs.task }}
