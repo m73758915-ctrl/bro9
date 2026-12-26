@@ -15,7 +15,7 @@ PICK_MODEL=""
 
 pick() { PICK_PROVIDER="$1"; PICK_MODEL="$2"; echo "  -> picked $1 ($2)"; }
 
-echo "== provider probe (fallback order: openrouter, groq, gemini, cloudflare, cohere, vaaya, zai, opper) =="
+echo "== provider probe (fallback order: openrouter, groq, gemini, cloudflare, cohere, vaaya, zai, opper, orcarouter) =="
 
 # 1) OpenRouter — validate key, then pick a free model and prove it answers
 if [ -n "${OPENROUTER_API_KEY:-}" ]; then
@@ -90,6 +90,14 @@ if [ -z "$PICK_PROVIDER" ] && [ -n "${OPPER_API_KEY:-}" ]; then
   [ "$code" = "200" ] && pick opper "opper/gemini/gemma-4-31b"
 fi
 
+
+# 9) OrcaRouter (free models, no card)
+if [ -z "$PICK_PROVIDER" ] && [ -n "${ORCAROUTER_API_KEY:-}" ]; then
+  code=$(curl -s -o /tmp/p_orc.json -w '%{http_code}' -m 60 -X POST https://api.orcarouter.ai/v1/chat/completions -H "Authorization: Bearer $ORCAROUTER_API_KEY" -H 'Content-Type: application/json' -d '{"model":"deepseek/deepseek-v4.1-flash-1214-free","messages":[{"role":"user","content":"Reply with OK"}],"max_tokens":16}')
+  echo "probe orcarouter: $code"
+  [ "$code" = "200" ] && pick orcarouter "orcarouter/deepseek/deepseek-v4.1-flash-1214-free"
+fi
+
 if [ -z "$PICK_PROVIDER" ]; then
   echo "NO_PROVIDER_AVAILABLE: every configured provider failed its probe"
   exit 1
@@ -107,6 +115,7 @@ ZAI_API_KEY=${ZAI_API_KEY:-}
 COHERE_API_KEY=${COHERE_API_KEY:-}
 VAAYA_API_KEY=${VAAYA_API_KEY:-}
 OPPER_API_KEY=${OPPER_API_KEY:-}
+ORCAROUTER_API_KEY=${ORCAROUTER_API_KEY:-}
 NVIDIA_NIM_API_KEY=${NVIDIA_NIM_API_KEY:-}
 MODEL=${PICK_MODEL}
 MODEL_OPUS=${PICK_MODEL}
