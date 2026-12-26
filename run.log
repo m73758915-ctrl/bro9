@@ -574,3 +574,23 @@ queue is empty, nothing to do
  1 file changed, 19 insertions(+)
 To https://github.com/m73758915-ctrl/bro9
    a23f2cf..6fa8710  main -> main
+== bro9 start 2026-12-26T00:06:08Z ==
+Python 3.14.10
+v22.24.0
+== provider probe (fallback order: openrouter, groq, gemini, cloudflare, cohere, vaaya, zai) ==
+probe openrouter key: 200
+probe openrouter chat (~z-ai/glm-latest:free): 429
+probe openrouter chat (z-ai/glm-5.3:free): 429
+probe openrouter chat (prime-intellect/intellect-4:free): 429
+probe openrouter chat (~recursive/flint-latest:free): 200
+  -> picked openrouter (open_router/~recursive/flint-latest:free)
+== provider selected: openrouter -> open_router/~recursive/flint-latest:free ==
+-- server log --
+[32m2026-12-26 00:06:10.921 +00:00[0m | [1mINFO    [0m | [36mfree_claude_code.config.env_migrations[0m:[36m_log_model_repairs[0m:[36m317[0m - [1mRepaired retired model selections in managed config: CLOUDFLARE_API_TOKEN, COHERE_API_KEY, GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, ZAI_API_KEY[0m
+INFO:     Started server process [2320]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Admin UI: http://127.0.0.1:8082/admin (local-only)
+INFO:     127.0.0.1:59714 - "GET /v1/models HTTP/1.1" 200 OK
+== task: <none> (from_queue=0) ==
+queue is empty, nothing to do
