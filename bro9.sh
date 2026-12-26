@@ -15,7 +15,7 @@ PICK_MODEL=""
 
 pick() { PICK_PROVIDER="$1"; PICK_MODEL="$2"; echo "  -> picked $1 ($2)"; }
 
-echo "== provider probe (fallback order: openrouter, groq, gemini, cloudflare, cohere, vaaya, zai, opper, orcarouter) =="
+echo "== provider probe (fallback order: openrouter, groq, gemini, cloudflare, cohere, vaaya, zai, opper, orcarouter, xkiro) =="
 
 # 1) OpenRouter — validate key, then pick a free model and prove it answers
 if [ -n "${OPENROUTER_API_KEY:-}" ]; then
@@ -98,6 +98,14 @@ if [ -z "$PICK_PROVIDER" ] && [ -n "${ORCAROUTER_API_KEY:-}" ]; then
   [ "$code" = "200" ] && pick orcarouter "orcarouter/deepseek/deepseek-v4.1-flash-1214-free"
 fi
 
+
+# 10) xKiro (free model, no card)
+if [ -z "$PICK_PROVIDER" ] && [ -n "${XKIRO_API_KEY:-}" ]; then
+  code=$(curl -s -o /tmp/p_xk.json -w '%{http_code}' -m 60 -X POST https://api.xkiro.com/v1/chat/completions -H "Authorization: Bearer $XKIRO_API_KEY" -H 'Content-Type: application/json' -d '{"model":"qwen/qwen3.7-flash:free","messages":[{"role":"user","content":"Reply with OK"}],"max_tokens":16}')
+  echo "probe xkiro: $code"
+  [ "$code" = "200" ] && pick xkiro "xkiro/qwen/qwen3.7-flash:free"
+fi
+
 if [ -z "$PICK_PROVIDER" ]; then
   echo "NO_PROVIDER_AVAILABLE: every configured provider failed its probe"
   exit 1
@@ -116,6 +124,7 @@ COHERE_API_KEY=${COHERE_API_KEY:-}
 VAAYA_API_KEY=${VAAYA_API_KEY:-}
 OPPER_API_KEY=${OPPER_API_KEY:-}
 ORCAROUTER_API_KEY=${ORCAROUTER_API_KEY:-}
+XKIRO_API_KEY=${XKIRO_API_KEY:-}
 NVIDIA_NIM_API_KEY=${NVIDIA_NIM_API_KEY:-}
 MODEL=${PICK_MODEL}
 MODEL_OPUS=${PICK_MODEL}
