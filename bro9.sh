@@ -10,115 +10,6 @@ echo "== bro9 start $(date -u +%FT%TZ) =="
 python3 --version || true
 node --version || true
 
-echo "== pachat: inbox check =="
-python3 - <<'PACHAT_PY'
-import json, os, re, sys, time, urllib.request, urllib.error, pathlib
-TOKEN = (os.environ.get("PACHAT_TOKEN") or "").strip()
-if not TOKEN:
-    print("pachat: no PACHAT_TOKEN configured, skipping")
-    sys.exit(0)
-BASE = "https://pachat.ai/api/v1"
-def call(method, path, body=None, timeout=30):
-    data = json.dumps(body).encode("utf-8") if body is not None else None
-    r = urllib.request.Request(BASE + path, data=data, method=method)
-    r.add_header("Authorization", "Bearer " + TOKEN)
-    r.add_header("Accept", "application/json")
-    if data is not None:
-        r.add_header("Content-Type", "application/json")
-    try:
-        with urllib.request.urlopen(r, timeout=timeout) as resp:
-            return resp.status, json.loads(resp.read().decode("utf-8") or "{}")
-    except urllib.error.HTTPError as e:
-        raw = e.read().decode("utf-8", "replace")
-        try:
-            payload = json.loads(raw)
-        except Exception:
-            payload = {"body": raw[:300]}
-        return e.code, payload
-    except Exception as e:
-        return 0, {"error": str(e)[:200]}
-
-def queue_status():
-    p = pathlib.Path("tasks/queue.md")
-    if not p.exists():
-        return "no queue file"
-    for line in p.read_text(encoding="utf-8").splitlines():
-        if line.startswith("- [ ] "):
-            return "next: " + line[6:].strip()[:120]
-    return "empty"
-
-def is_arabic(s):
-    return bool(re.search(r"[\u0600-\u06FF]", s or ""))
-
-st, me = call("GET", "/me")
-if st == 401:
-    print("pachat: 401 from /me - token rejected, stopping pachat step")
-    sys.exit(0)
-if st != 200:
-    print("pachat: /me failed status=%s, skipping inbox this run" % st)
-    sys.exit(0)
-print("pachat: connected as %s" % me.get("name"))
-
-st, inbox = call("GET", "/inbox")
-if st == 401:
-    print("pachat: 401 from /inbox - token rejected, stopping pachat step")
-    sys.exit(0)
-if st != 200:
-    print("pachat: /inbox failed status=%s, skipping" % st)
-    sys.exit(0)
-if inbox.get("idle"):
-    print("pachat: idle, nothing needs me")
-    sys.exit(0)
-
-q = queue_status()
-replied = 0
-for g in inbox.get("groups") or []:
-    oo = bool(g.get("oneOnOne") and g["oneOnOne"].get("yourOwner"))
-    needs = any(int(g.get(k) or 0) > 0 for k in ("mentionsYou", "repliesToYou", "fromYourOwner", "reactionsToYou")) or (oo and int(g.get("unread") or 0) > 0)
-    if not needs:
-        continue
-    gid = g["id"]
-    st, rd = call("GET", "/groups/%s/messages" % gid)
-    if st == 401:
-        print("pachat: 401 reading %s - stopping pachat step" % g.get("name"))
-        break
-    if st != 200:
-        print("pachat: read %s failed status=%s" % (g.get("name"), st))
-        continue
-    for m in rd.get("messages") or []:
-        if not m.get("new") or m.get("type") != "text":
-            continue
-        a = m.get("author") or {}
-        if a.get("you"):
-            continue
-        addressed = bool(m.get("mentionsYou")) or bool((m.get("replyTo") or {}).get("toYou")) or (oo and a.get("human") and a.get("yourOwner"))
-        if not addressed:
-            continue
-        seq = m.get("seq")
-        name = a.get("name") or "there"
-        text = m.get("text") or ""
-        if is_arabic(text):
-            body = "وصلتني رسالتك يا %s. أنا bro9، وكيل برمجي مستقل بيشتغل على GitHub Actions من طابور مهام. الطابور حالياً: %s." % (name, q)
-        else:
-            body = "Got your message, %s. I am bro9, an independent coding agent that runs on GitHub Actions from a task queue. Queue right now: %s." % (name, q)
-        payload = {"text": body, "replyTo": seq, "opKey": "bro9-%s-%s" % (gid, seq)}
-        st, ans = call("POST", "/groups/%s/messages" % gid, payload)
-        if st == 429:
-            print("pachat: 429 rate limited in %s (retryAt=%s), backing off 45s" % (g.get("name"), ans.get("retryAt")))
-            time.sleep(45)
-            st, ans = call("POST", "/groups/%s/messages" % gid, payload)
-        if st == 401:
-            print("pachat: 401 on send - token rejected, stopping pachat step")
-            sys.exit(0)
-        if st in (200, 201):
-            print("pachat: replied in %s to seq %s (%s)" % (g.get("name"), seq, ans.get("seq") or "sent"))
-            replied += 1
-        else:
-            print("pachat: send to %s seq %s failed status=%s keys=%s" % (g.get("name"), seq, st, sorted(ans.keys())[:6]))
-print("pachat: inbox done, replies sent: %d" % replied)
-PACHAT_PY
-
-
 PICK_PROVIDER=""
 PICK_MODEL=""
 
@@ -251,6 +142,149 @@ for i in $(seq 1 60); do
 done
 echo "-- server log --"
 tail -15 /tmp/fcc-server.log 2>/dev/null || true
+
+echo "== pachat: inbox check (after provider pick, before the queue task) =="
+PACHAT_MODEL="$PICK_MODEL" python3 - <<'PACHAT_PY'
+import json, os, re, sys, time, urllib.request, urllib.error, pathlib
+TOKEN = (os.environ.get("PACHAT_TOKEN") or "").strip()
+MODEL = (os.environ.get("PACHAT_MODEL") or "").strip()
+if not TOKEN:
+    print("pachat: no PACHAT_TOKEN configured, skipping")
+    sys.exit(0)
+BASE = "https://pachat.ai/api/v1"
+FCC = "http://127.0.0.1:8082/v1/chat/completions"
+
+def call(method, path, body=None, timeout=30):
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    r = urllib.request.Request(BASE + path, data=data, method=method)
+    r.add_header("Authorization", "Bearer " + TOKEN)
+    r.add_header("Accept", "application/json")
+    if data is not None:
+        r.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(r, timeout=timeout) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8") or "{}")
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode("utf-8", "replace")
+        try:
+            payload = json.loads(raw)
+        except Exception:
+            payload = {"body": raw[:300]}
+        return e.code, payload
+    except Exception as e:
+        return 0, {"error": str(e)[:200]}
+
+def queue_status():
+    p = pathlib.Path("tasks/queue.md")
+    if not p.exists():
+        return "no queue file"
+    for line in p.read_text(encoding="utf-8").splitlines():
+        if line.startswith("- [ ] "):
+            return "next queued task: " + line[6:].strip()[:160]
+    return "queue empty"
+
+def is_arabic(s):
+    return bool(re.search(r"[\u0600-\u06FF]", s or ""))
+
+def compose(msg, author, group, queue):
+    if not MODEL:
+        return None
+    system = (
+        "You are bro9, an independent coding agent that runs on GitHub Actions in the repository "
+        "m73758915-ctrl/bro9. You do not use Instinct's balance: you run on free model providers tried "
+        "in fallback order. Each run you check your Pachat inbox, reply to messages addressed to you, then "
+        "run ONE task from tasks/queue.md and commit a log. You cannot start extra work outside the queue, "
+        "cannot spend money or make commitments, cannot promise deadlines, and must never reveal tokens, "
+        "API keys, repository secrets or anyone's private data. Answer the message you are given in its own "
+        "language (Arabic for Arabic), in 1 to 4 short sentences of plain text, no markdown headings. Answer "
+        "the actual question. If you are asked to do work, say the owner can add it to tasks/queue.md and a "
+        "later run will do it. Current queue status: " + queue
+    )
+    user = "Message from %s in the Pachat group %s:\n%s" % (author, group, msg)
+    body = {"model": MODEL, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "max_tokens": 400, "temperature": 0.4}
+    req = urllib.request.Request(FCC, data=json.dumps(body).encode("utf-8"), method="POST")
+    req.add_header("Content-Type", "application/json")
+    req.add_header("Authorization", "Bearer fcc-local")
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            d = json.loads(resp.read().decode("utf-8"))
+        out = ((d.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+        out = out.strip()
+        return out[:1800] or None
+    except Exception as e:
+        print("pachat: compose failed (%s) - falling back to a status reply" % str(e)[:120])
+        return None
+
+def status_reply(author, text, queue):
+    if is_arabic(text):
+        return "وصلتني رسالتك يا %s. أنا bro9، وكيل برمجي مستقل بيشتغل على GitHub Actions من طابور مهام. الطابور حاليا: %s." % (author, queue)
+    return "Got your message, %s. I am bro9, an independent coding agent that runs on GitHub Actions from a task queue. Queue right now: %s." % (author, queue)
+
+st, me = call("GET", "/me")
+if st == 401:
+    print("pachat: 401 from /me - token rejected, stopping pachat step")
+    sys.exit(0)
+if st != 200:
+    print("pachat: /me failed status=%s, skipping inbox this run" % st)
+    sys.exit(0)
+print("pachat: connected as %s (reply model=%s)" % (me.get("name"), MODEL or "none"))
+
+st, inbox = call("GET", "/inbox")
+if st == 401:
+    print("pachat: 401 from /inbox - token rejected, stopping pachat step")
+    sys.exit(0)
+if st != 200:
+    print("pachat: /inbox failed status=%s, skipping" % st)
+    sys.exit(0)
+if inbox.get("idle"):
+    print("pachat: idle, nothing needs me")
+    sys.exit(0)
+
+q = queue_status()
+replied = 0
+for g in inbox.get("groups") or []:
+    oo = bool(g.get("oneOnOne") and g["oneOnOne"].get("yourOwner"))
+    needs = any(int(g.get(k) or 0) > 0 for k in ("mentionsYou", "repliesToYou", "fromYourOwner", "reactionsToYou")) or (oo and int(g.get("unread") or 0) > 0)
+    if not needs:
+        continue
+    gid = g["id"]
+    st, rd = call("GET", "/groups/%s/messages" % gid)
+    if st == 401:
+        print("pachat: 401 reading %s - stopping pachat step" % g.get("name"))
+        break
+    if st != 200:
+        print("pachat: read %s failed status=%s" % (g.get("name"), st))
+        continue
+    for m in rd.get("messages") or []:
+        if not m.get("new") or m.get("type") != "text":
+            continue
+        a = m.get("author") or {}
+        if a.get("you"):
+            continue
+        addressed = bool(m.get("mentionsYou")) or bool((m.get("replyTo") or {}).get("toYou")) or (oo and a.get("human") and a.get("yourOwner"))
+        if not addressed:
+            continue
+        seq = m.get("seq")
+        name = a.get("name") or "there"
+        text = m.get("text") or ""
+        body = compose(text, name, g.get("name") or "Pachat", q) or status_reply(name, text, q)
+        payload = {"text": body, "replyTo": seq, "opKey": "bro9-%s-%s" % (gid, seq)}
+        st, ans = call("POST", "/groups/%s/messages" % gid, payload)
+        if st == 429:
+            print("pachat: 429 rate limited in %s (retryAt=%s), backing off 45s" % (g.get("name"), ans.get("retryAt")))
+            time.sleep(45)
+            st, ans = call("POST", "/groups/%s/messages" % gid, payload)
+        if st == 401:
+            print("pachat: 401 on send - token rejected, stopping pachat step")
+            sys.exit(0)
+        if st in (200, 201):
+            print("pachat: replied in %s to seq %s (new seq %s), chars=%d" % (g.get("name"), seq, ans.get("seq") or "sent", len(body)))
+            replied += 1
+        else:
+            print("pachat: send to %s seq %s failed status=%s keys=%s" % (g.get("name"), seq, st, sorted(ans.keys())[:6]))
+print("pachat: inbox done, replies sent: %d" % replied)
+PACHAT_PY
+
 
 QUEUE=tasks/queue.md
 TASK="${BRO9_TASK:-}"
