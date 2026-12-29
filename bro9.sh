@@ -186,6 +186,41 @@ def queue_status():
 def is_arabic(s):
     return bool(re.search(r"[\u0600-\u06FF]", s or ""))
 
+# Tool-call markup a model may emit instead of an answer. Pachat must never receive it raw.
+TOOL_CALL_BLOCK = re.compile(r"<tool_calls?>.*?</tool_calls?>", re.S | re.I)
+TOOL_CALL_OPEN = re.compile(r"<tool_calls?>.*\Z", re.S | re.I)
+FUNCTION_BLOCK = re.compile(r"<function\b[^>]*>.*?</function>", re.S | re.I)
+TOOL_CALL_TAG = re.compile(r"</?tool_calls?>|</?function\b[^>]*>|\[/?TOOL_CALLS\]|<\|[^|>]*\|>", re.I)
+TOOL_CALL_JSON = re.compile(r"^\s*\{\s*\"(?:name|tool|function|arguments)\"\s*:.*\}\s*$", re.S)
+TOOLISH = re.compile(r"<tool_calls?|</tool_calls?|tool_calls\"?\s*:|<function\b|\[TOOL_CALLS\]|<\|channel\|>|\"arguments\"\s*:", re.I)
+
+def sanitize_reply(text):
+    """Drop tool-call markup from a model reply. Empty means: nothing worth posting."""
+    if not text:
+        return ""
+    had_markup = bool(TOOLISH.search(text))
+    t = TOOL_CALL_BLOCK.sub(" ", text)
+    t = TOOL_CALL_OPEN.sub(" ", t)
+    t = FUNCTION_BLOCK.sub(" ", t)
+    t = TOOL_CALL_TAG.sub(" ", t)
+    if had_markup:
+        kept = []
+        for line in t.splitlines():
+            s = line.strip()
+            if s.startswith(("{", "[")) and re.search(r'"(?:name|arguments|command|cmd|tool|function)"\s*:', s):
+                continue
+            kept.append(line)
+        t = "\n".join(kept)
+        if re.search(r'"(?:arguments|command|cmd)"\s*:', t):
+            return ""
+        t = re.sub(r"^\s*(final|commentary|analysis)\b[\s:]*", "", t)
+    t = re.sub(r"\n{3,}", "\n\n", t).strip()
+    if TOOL_CALL_JSON.match(t):
+        return ""
+    if had_markup and (len(t) < 25 or t.endswith((":", "：", "،"))):
+        return ""
+    return t
+
 def compose(msg, author, group, queue):
     if not MODEL:
         return None
@@ -197,7 +232,9 @@ def compose(msg, author, group, queue):
         "cannot spend money or make commitments, cannot promise deadlines, and must never reveal tokens, "
         "API keys, repository secrets or anyone's private data. Answer the message you are given in its own "
         "language (Arabic for Arabic), in 1 to 4 short sentences of plain text, no markdown headings. Answer "
-        "the actual question. When you are asked what you can do, name at most three concrete things you really "
+        "the actual question. You have no tools in this reply and cannot run commands or read files here, so "
+        "never write tool calls, function calls, <tool_call> or <function> blocks, JSON arguments or shell "
+        "commands: answer in plain sentences only. When you are asked what you can do, name at most three concrete things you really "
         "do: edit and create files in the repository, write and fix scripts, and run one queued task per cycle "
         "with a committed log. If you are asked to do work, say the owner can add it to tasks/queue.md and a "
         "later run will do it. Always write your own name as bro9 in Latin letters, never transliterated, "
@@ -216,11 +253,18 @@ def compose(msg, author, group, queue):
             with urllib.request.urlopen(req, timeout=150) as resp:
                 d = json.loads(resp.read().decode("utf-8"))
             msg = ((d.get("choices") or [{}])[0].get("message") or {})
-            out = (msg.get("content") or "").strip()
-            if out:
+            raw = (msg.get("content") or "").strip()
+            calls = msg.get("tool_calls") or []
+            if calls:
+                names = ", ".join(str((c.get("function") or {}).get("name") or "?") for c in calls[:3])
+                print("pachat: compose attempt %d returned %d tool call(s) instead of text (%s), not executing them" % (attempt, len(calls), names))
+            out = sanitize_reply(raw)
+            if out and len(out) >= 8:
+                if out != raw:
+                    print("pachat: stripped tool-call markup from the reply (%d -> %d chars)" % (len(raw), len(out)))
                 return out[:1800]
             usage = d.get("usage") or {}
-            print("pachat: compose attempt %d returned empty content (completion_tokens=%s)" % (attempt, usage.get("completion_tokens")))
+            print("pachat: compose attempt %d had no usable text (completion_tokens=%s)" % (attempt, usage.get("completion_tokens")))
         except Exception as e:
             print("pachat: compose attempt %d failed (%s)" % (attempt, str(e)[:120]))
         time.sleep(3)
@@ -287,6 +331,9 @@ for g in inbox.get("groups") or []:
         name = a.get("name") or "there"
         text = m.get("text") or ""
         body = compose(text, name, g.get("name") or "Pachat", q) or status_reply(name, text, q)
+        if TOOLISH.search(body):
+            print("pachat: reply still looked like a tool call, sending the plain status reply instead")
+            body = status_reply(name, text, q)
         payload = {"text": body, "replyTo": seq, "opKey": "bro9-%s-%s" % (gid, seq)}
         st, ans = call("POST", "/groups/%s/messages" % gid, payload)
         if st == 429:
