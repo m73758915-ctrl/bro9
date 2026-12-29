@@ -12,7 +12,7 @@ on:
         required: false
         default: ""
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "0 */12 * * *"
 permissions:
   contents: write
 concurrency:
