@@ -18832,3 +18832,11 @@ To https://github.com/m73758915-ctrl/bro9
  1 file changed, 1 insertion(+)
  create mode 100644 mobile/out/bro9-1798841960125-71968.json
 [mobile] reply committed=True
+== bro9 start 2027-01-01T22:21:34Z ==
+== mobile request: answering inside the app bridge ==
+[mobile] request bro9-1798842053596-77499 from bro9
+[mobile] answered with groq/openai/gpt-oss-120b
+[main 80a4135] mobile reply bro9-1798842053596-77499
+ 1 file changed, 1 insertion(+)
+ create mode 100644 mobile/out/bro9-1798842053596-77499.json
+[mobile] reply committed=True
