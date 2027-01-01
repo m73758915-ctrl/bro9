@@ -18627,3 +18627,12 @@ hint: See the 'Note about fast-forwards' in 'git push --help' for details.
  1 file changed, 1 insertion(+)
  create mode 100644 mobile/out/bro9-1798836812108-79264.json
 [mobile] reply committed=True
+== bro9 start 2027-01-01T20:55:40Z ==
+== mobile request: answering inside the app bridge ==
+[mobile] request bro9-1798836897143-38810 from bro9
+[mobile] vision failed: HTTP Error 404: Not Found
+[mobile] answered with groq/openai/gpt-oss-120b
+[main 330585e] mobile reply bro9-1798836897143-38810
+ 1 file changed, 1 insertion(+)
+ create mode 100644 mobile/out/bro9-1798836897143-38810.json
+[mobile] reply committed=True
