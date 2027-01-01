@@ -178,6 +178,43 @@ def chat_gemini(key, model, messages):
     return "".join(p.get("text") or "" for p in parts)
 
 
+GROQ_VISION_MODELS = [
+    "meta-llama/llama-4-scout-17b-16e-instruct",
+    "meta-llama/llama-4-maverick-17b-128e-instruct",
+    "llama-3.2-11b-vision-preview",
+]
+
+
+def describe_image_groq(key, b64data, mime):
+    """Same job as describe_image, but on Groq's multimodal model (the key bro8 already has)."""
+    if not key or not b64data:
+        return ""
+    url = "https://api.groq.com/openai/v1/chat/completions"
+    for model in GROQ_VISION_MODELS:
+        body = {
+            "model": model,
+            "messages": [{"role": "user", "content": [
+                {"type": "text", "text": "صِف هاي الصورة بالتفصيل المفيد بالعربي: الأشياء، النص المكتوب، والأرقام إذا في."},
+                {"type": "image_url", "image_url": {
+                    "url": "data:%s;base64,%s" % (mime or "image/jpeg", b64data)}},
+            ]}],
+            "temperature": 0.2,
+            "max_tokens": 600,
+        }
+        try:
+            data = post_json(url, body, {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + key,
+            })
+            text = (((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+            if text:
+                log("groq vision ok with %s" % model)
+                return text
+        except Exception as exc:  # noqa: BLE001
+            log("groq vision %s failed: %s" % (model, exc))
+    return ""
+
+
 VISION_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash",
                  "gemini-2.5-flash-lite", "gemini-2.5-flash"]
 
@@ -270,6 +307,8 @@ def attachment_notes(request):
         data = item["data"]
         if mime.startswith("image/"):
             described = describe_image(env("GEMINI_API_KEY"), data, mime)
+            if not described:
+                described = describe_image_groq(env("GROQ_API_KEY"), data, mime)
             if described:
                 notes.append("محمد أرفق صورة (%s) وهاد وصفها: %s" % (name, described))
             else:
