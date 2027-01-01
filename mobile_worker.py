@@ -178,7 +178,7 @@ def chat_gemini(key, model, messages):
     return "".join(p.get("text") or "" for p in parts)
 
 
-GROQ_BRO6_VISION_API = ("https://script.google.com/macros/s/"
+BRO6_VISION_API = ("https://script.google.com/macros/s/"
                    "AKfycbzU5A4Xq34PcbC_hU-l_MGg380jutpSpOWozRRK_mpkhh3r2nKrEDEJOnLHhcpCZzFTMA/exec")
 
 
@@ -201,7 +201,7 @@ def describe_via_bro6(b64data, mime):
         return ""
 
 
-VISION_MODELS = [
+GROQ_VISION_MODELS = [
     "meta-llama/llama-4-scout-17b-16e-instruct",
     "meta-llama/llama-4-maverick-17b-128e-instruct",
     "llama-3.2-11b-vision-preview",
