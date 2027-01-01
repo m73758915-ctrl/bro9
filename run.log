@@ -18463,6 +18463,7 @@ queue is empty, nothing to do
  1 file changed, 23 insertions(+)
 To https://github.com/m73758915-ctrl/bro9
    1275fb3..4cc3a2e  main -> main
+<<<<<<< Updated upstream
 == bro9 start 2027-01-01T20:35:01Z ==
 Python 3.14.10
 v22.24.0
@@ -18490,3 +18491,24 @@ queue is empty, nothing to do
  1 file changed, 23 insertions(+)
 To https://github.com/m73758915-ctrl/bro9
    e24baa7..13f0737  main -> main
+=======
+== bro9 start 2027-01-01T20:35:49Z ==
+== mobile request: answering inside the app bridge ==
+[mobile] request bro9-1798835661739-4276 from bro9
+[mobile] provider failed: openrouter/qwen/qwen3-coder:free: HTTP Error 404: Not Found
+[mobile] provider failed: openrouter/deepseek/deepseek-chat-v3.1:free: HTTP Error 404: Not Found
+[mobile] provider failed: openrouter/meta-llama/llama-3.3-70b-instruct:free: HTTP Error 404: Not Found
+[mobile] provider failed: groq/llama-3.3-70b-versatile: HTTP Error 403: Forbidden
+[mobile] provider failed: groq/llama-3.1-8b-instant: HTTP Error 403: Forbidden
+[mobile] provider failed: gemini/gemini-2.5-flash-lite: HTTP Error 404: Not Found
+[mobile] failed: gemini/gemini-2.5-flash-lite: HTTP Error 404: Not Found
+[main fd0ece2] mobile reply bro9-1798835661739-4276
+ 1 file changed, 1 insertion(+)
+ create mode 100644 mobile/out/bro9-1798835661739-4276.json
+[mobile] push failed: the remote contains work that you do not
+hint: have locally. This is usually caused by another repository pushing to
+hint: the same ref. If you want to integrate the remote changes, use
+hint: 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+
+>>>>>>> Stashed changes
