@@ -179,38 +179,44 @@ def chat_gemini(key, model, messages):
 
 
 def llm(messages, provider):
-    chain = []
+    """Answer with the agent's own provider chain.
+
+    bro8 uses its own Groq client (bro8_llm.py), which discovers the models the
+    key can actually use. bro9 tries OpenRouter free models first, then the same
+    Groq client, then Gemini.
+    """
+    errors = []
     if provider == "bro9" and env("OPENROUTER_API_KEY"):
         for model in ("qwen/qwen3-coder:free", "deepseek/deepseek-chat-v3.1:free",
                       "meta-llama/llama-3.3-70b-instruct:free"):
-            chain.append(("openrouter", model))
-    if env("GROQ_API_KEY"):
-        for model in ("llama-3.3-70b-versatile", "llama-3.1-8b-instant"):
-            chain.append(("groq", model))
-    if provider == "bro9" and env("GEMINI_API_KEY"):
-        chain.append(("gemini", "gemini-2.5-flash-lite"))
-    if not chain and env("GROQ_API_KEY"):
-        chain.append(("groq", "llama-3.3-70b-versatile"))
-
-    last = None
-    for kind, model in chain:
-        try:
-            if kind == "openrouter":
+            try:
                 text = chat_openai("https://openrouter.ai/api/v1/chat/completions",
                                    env("OPENROUTER_API_KEY"), model, messages)
-            elif kind == "groq":
-                text = chat_openai("https://api.groq.com/openai/v1/chat/completions",
-                                   env("GROQ_API_KEY"), model, messages)
-            else:
+                if text.strip():
+                    log("answered with openrouter/%s" % model)
+                    return text.strip()
+            except Exception as exc:  # noqa: BLE001
+                errors.append("openrouter/%s: %s" % (model, exc))
+    try:
+        import bro8_llm
+        message = bro8_llm.chat(messages, temperature=0.3, max_tokens=900)
+        text = (message.get("content") or "").strip()
+        if text:
+            log("answered with groq/%s" % message.get("_model", "?"))
+            return text
+    except Exception as exc:  # noqa: BLE001
+        errors.append("groq: %s" % exc)
+        log("groq failed: %s" % exc)
+    if env("GEMINI_API_KEY"):
+        for model in ("gemini-2.5-flash-lite", "gemini-2.5-flash"):
+            try:
                 text = chat_gemini(env("GEMINI_API_KEY"), model, messages)
-            text = (text or "").strip()
-            if text:
-                log("answered with %s/%s" % (kind, model))
-                return text
-        except Exception as exc:  # noqa: BLE001
-            last = "%s/%s: %s" % (kind, model, exc)
-            log("provider failed: %s" % last)
-    raise RuntimeError(last or "no provider available")
+                if text.strip():
+                    log("answered with gemini/%s" % model)
+                    return text.strip()
+            except Exception as exc:  # noqa: BLE001
+                errors.append("gemini/%s: %s" % (model, exc))
+    raise RuntimeError("; ".join(errors[-3:]) or "no provider available")
 
 
 # ---------------------------------------------------------------- reply
