@@ -7,6 +7,12 @@ exec > >(tee -a "$LOG") 2>&1
 trap 'git config user.name bro9; git config user.email bro9@users.noreply.github.com; git add -A; git commit -m "bro9: log $(date -u +%H:%M:%S)" >/dev/null 2>&1 || true; git push >/dev/null 2>&1 || true' EXIT
 
 echo "== bro9 start $(date -u +%FT%TZ) =="
+
+if [[ "${BRO9_TASK:-}" == MOBILE:* ]]; then
+  echo "== mobile request: answering inside the app bridge =="
+  python3 mobile_worker.py bro9 || true
+  exit 0
+fi
 python3 --version || true
 node --version || true
 
