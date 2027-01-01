@@ -178,6 +178,27 @@ def chat_gemini(key, model, messages):
     return "".join(p.get("text") or "" for p in parts)
 
 
+def describe_image(key, b64data, mime):
+    """Ask Gemini what is in the picture; empty string when that is not possible."""
+    if not key or not b64data:
+        return ""
+    url = ("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=%s" % key)
+    body = {
+        "contents": [{"role": "user", "parts": [
+            {"text": "صِف هاي الصورة بالتفصيل المفيد بالعربي: الأشياء، النص المكتوب، والأرقام إذا في."},
+            {"inline_data": {"mime_type": mime or "image/jpeg", "data": b64data}},
+        ]}],
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600},
+    }
+    try:
+        data = post_json(url, body, {"Content-Type": "application/json"})
+        parts = ((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+        return "".join(p.get("text") or "" for p in parts).strip()
+    except Exception as exc:  # noqa: BLE001
+        log("vision failed: %s" % exc)
+        return ""
+
+
 def llm(messages, provider):
     """Answer with the agent's own provider chain.
 
@@ -228,6 +249,32 @@ SYSTEM = """أنت وكيل برمجي مستقل تابع لمحمد سعيد (
 """
 
 
+def attachment_notes(request):
+    """Turn the app's attachments into text the model can use."""
+    notes = []
+    files = request.get("files") or []
+    for item in files[:3]:
+        if not item or not item.get("data"):
+            continue
+        name = item.get("name") or "ملف"
+        mime = (item.get("mime") or "").lower()
+        data = item["data"]
+        if mime.startswith("image/"):
+            described = describe_image(env("GEMINI_API_KEY"), data, mime)
+            if described:
+                notes.append("محمد أرفق صورة (%s) وهاد وصفها: %s" % (name, described))
+            else:
+                notes.append("محمد أرفق صورة (%s) بس ما قدرت أشوفها هالمرة." % name)
+        else:
+            try:
+                pad = "=" * (-len(data) % 4)
+                text = base64.b64decode(data + pad).decode("utf-8", "replace")
+                notes.append("محمد أرفق ملف (%s) ومحتواه:\n%s" % (name, text[:6000]))
+            except Exception as exc:  # noqa: BLE001
+                notes.append("محمد أرفق ملف (%s) وما قدرت أقراه: %s" % (name, exc))
+    return notes
+
+
 def build_messages(request):
     history = request.get("history") or []
     lines = []
@@ -239,6 +286,9 @@ def build_messages(request):
     prompt = request.get("message") or ""
     if lines:
         prompt = "آخر المحادثة:\n" + "\n".join(lines) + "\n\nرسالة محمد الآن:\n" + prompt
+    notes = attachment_notes(request)
+    if notes:
+        prompt = prompt + "\n\n" + "\n\n".join(notes)
     return [
         {"role": "system", "content": SYSTEM},
         {"role": "user", "content": prompt},
