@@ -18491,6 +18491,7 @@ queue is empty, nothing to do
  1 file changed, 23 insertions(+)
 To https://github.com/m73758915-ctrl/bro9
    e24baa7..13f0737  main -> main
+<<<<<<< Updated upstream
 =======
 == bro9 start 2027-01-01T20:35:49Z ==
 == mobile request: answering inside the app bridge ==
@@ -18505,10 +18506,22 @@ To https://github.com/m73758915-ctrl/bro9
 [main fd0ece2] mobile reply bro9-1798835661739-4276
  1 file changed, 1 insertion(+)
  create mode 100644 mobile/out/bro9-1798835661739-4276.json
+=======
+== bro9 start 2027-01-01T20:36:34Z ==
+== mobile request: answering inside the app bridge ==
+[mobile] request bro9-1798835743498-30830 from bro9
+[mobile] answered with groq/openai/gpt-oss-120b
+[main 66e0d9f] mobile reply bro9-1798835743498-30830
+ 1 file changed, 1 insertion(+)
+ create mode 100644 mobile/out/bro9-1798835743498-30830.json
+>>>>>>> Stashed changes
 [mobile] push failed: the remote contains work that you do not
 hint: have locally. This is usually caused by another repository pushing to
 hint: the same ref. If you want to integrate the remote changes, use
 hint: 'git pull' before pushing again.
 hint: See the 'Note about fast-forwards' in 'git push --help' for details.
 
+<<<<<<< Updated upstream
+>>>>>>> Stashed changes
+=======
 >>>>>>> Stashed changes
