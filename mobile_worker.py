@@ -178,7 +178,30 @@ def chat_gemini(key, model, messages):
     return "".join(p.get("text") or "" for p in parts)
 
 
-GROQ_VISION_MODELS = [
+GROQ_BRO6_VISION_API = ("https://script.google.com/macros/s/"
+                   "AKfycbzU5A4Xq34PcbC_hU-l_MGg380jutpSpOWozRRK_mpkhh3r2nKrEDEJOnLHhcpCZzFTMA/exec")
+
+
+def describe_via_bro6(b64data, mime):
+    """Last resort: bro6's own Gemini endpoint on the owner's account describes the picture."""
+    if not b64data:
+        return ""
+    body = {
+        "message": "صِف هاي الصورة بالتفصيل بالعربي: الأشياء، النص المكتوب، الأرقام، والألوان. بلا مقدمات.",
+        "image": {"mime": mime or "image/jpeg", "data": b64data},
+    }
+    try:
+        data = post_json(BRO6_VISION_API, body, {"Content-Type": "application/json"}, timeout=120)
+        text = (data.get("reply") or "").strip()
+        if text:
+            log("vision via bro6 ok")
+        return text[:1500]
+    except Exception as exc:  # noqa: BLE001
+        log("vision via bro6 failed: %s" % exc)
+        return ""
+
+
+VISION_MODELS = [
     "meta-llama/llama-4-scout-17b-16e-instruct",
     "meta-llama/llama-4-maverick-17b-128e-instruct",
     "llama-3.2-11b-vision-preview",
@@ -309,6 +332,8 @@ def attachment_notes(request):
             described = describe_image(env("GEMINI_API_KEY"), data, mime)
             if not described:
                 described = describe_image_groq(env("GROQ_API_KEY"), data, mime)
+            if not described:
+                described = describe_via_bro6(data, mime)
             if described:
                 notes.append("محمد أرفق صورة (%s) وهاد وصفها: %s" % (name, described))
             else:
