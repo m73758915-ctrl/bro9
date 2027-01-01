@@ -178,11 +178,14 @@ def chat_gemini(key, model, messages):
     return "".join(p.get("text") or "" for p in parts)
 
 
+VISION_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash",
+                 "gemini-2.5-flash-lite", "gemini-2.5-flash"]
+
+
 def describe_image(key, b64data, mime):
     """Ask Gemini what is in the picture; empty string when that is not possible."""
     if not key or not b64data:
         return ""
-    url = ("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=%s" % key)
     body = {
         "contents": [{"role": "user", "parts": [
             {"text": "صِف هاي الصورة بالتفصيل المفيد بالعربي: الأشياء، النص المكتوب، والأرقام إذا في."},
@@ -190,13 +193,19 @@ def describe_image(key, b64data, mime):
         ]}],
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600},
     }
-    try:
-        data = post_json(url, body, {"Content-Type": "application/json"})
-        parts = ((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
-        return "".join(p.get("text") or "" for p in parts).strip()
-    except Exception as exc:  # noqa: BLE001
-        log("vision failed: %s" % exc)
-        return ""
+    for model in VISION_MODELS:
+        url = ("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s"
+               % (model, key))
+        try:
+            data = post_json(url, body, {"Content-Type": "application/json"})
+            parts = ((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+            text = "".join(p.get("text") or "" for p in parts).strip()
+            if text:
+                log("vision ok with %s" % model)
+                return text
+        except Exception as exc:  # noqa: BLE001
+            log("vision %s failed: %s" % (model, exc))
+    return ""
 
 
 def llm(messages, provider):
@@ -264,7 +273,8 @@ def attachment_notes(request):
             if described:
                 notes.append("محمد أرفق صورة (%s) وهاد وصفها: %s" % (name, described))
             else:
-                notes.append("محمد أرفق صورة (%s) بس ما قدرت أشوفها هالمرة." % name)
+                notes.append("ملاحظة إلزامية: محمد أرفق صورة (%s) وما قدرت تشوفها هالمرة. "
+                             "قول له بصراحة إنك ما شفت الصورة وما تقدر توصفها، وما تخترع وصف أبداً." % name)
         else:
             try:
                 pad = "=" * (-len(data) % 4)
